@@ -24,6 +24,19 @@ import json
 import argparse
 import time
 import sys
+import os
+
+# Load zones database
+_DB_PATH = os.path.join(os.path.dirname(__file__), 'zones_db.json')
+try:
+    with open(_DB_PATH) as f:
+        ZONES_DB = json.load(f)
+except FileNotFoundError:
+    ZONES_DB = {}
+
+def get_zone_info(county, zone_code):
+    """Return zone info dict from zones_db.json, or None if not found."""
+    return ZONES_DB.get('counties', {}).get(county, {}).get('zones', {}).get(zone_code)
 
 # API endpoints
 ZONE_URL = "https://maps.wasatch.utah.gov/arcgis/rest/services/MapLayers/Zoning/MapServer/33/query"
@@ -70,18 +83,25 @@ def get_zone_at_point(lat, lon):
     return 'Municipal/No county zone'
 
 def list_all_zones():
-    """List all zone types in Wasatch County."""
+    """List all zone types in Wasatch County.
+    Note: returnDistinctValues is not supported on this layer — fetch all polygons and deduplicate client-side.
+    """
     params = urllib.parse.urlencode({
         'where': '1=1',
-        'outFields': 'ZONE_,NAME',
-        'returnDistinctValues': 'true',
+        'outFields': 'ZONE_',
         'f': 'json',
         'returnGeometry': 'false',
-        'resultRecordCount': 200
+        'resultRecordCount': 500
     })
-    req = urllib.request.urlopen(f"{ZONE_URL}?{params}", timeout=8)
+    req = urllib.request.urlopen(f"{ZONE_URL}?{params}", timeout=10)
     data = json.loads(req.read())
-    return sorted(set(f['attributes']['ZONE_'] for f in data.get('features', [])))
+    if 'error' in data:
+        raise RuntimeError(f"Zone API error: {data['error']}")
+    return sorted(set(
+        f['attributes']['ZONE_']
+        for f in data.get('features', [])
+        if f['attributes'].get('ZONE_')
+    ))
 
 def query_parcels_by_zone(zones, min_acres=5, max_acres=30, cx=None, cy=None, radius_ft=None):
     """
@@ -121,20 +141,36 @@ def query_parcels_by_zone(zones, min_acres=5, max_acres=30, cx=None, cy=None, ra
     result.sort(key=lambda x: x.get('TaxAcres', 0), reverse=True)
     return result, data.get('exceededTransferLimit', False)
 
-def print_parcels(parcels, exceeded):
-    """Pretty print parcel results."""
+def print_parcels(parcels, exceeded, county='wasatch', show_zone_info=True):
+    """Pretty print parcel results with zone code annotations."""
     print(f"\n{'='*60}")
     print(f"Found {len(parcels)} parcels{' (more exist — increase limit)' if exceeded else ''}")
     print(f"{'='*60}\n")
+    
+    last_zone = None
     
     for p in parcels:
         addr = p.get('PropertyAddress', '') or '(no address — likely undeveloped)'
         city = p.get('PropertyCity', '') or ''
         owner = p.get('Name1', 'Unknown')
         septic = p.get('SepticSuitability', 'N/A')
+        zone = p.get('Zoning', '?')
+        
+        # Print zone info header when zone changes
+        if show_zone_info and zone != last_zone:
+            zi = get_zone_info(county, zone)
+            if zi:
+                print(f"\n── {zone}: {zi['full_name']} ──")
+                print(f"   Glamping eligible: {'✅ YES' if zi.get('glamping_eligible') else '❌ NO' if zi.get('glamping_eligible') is False else '❓ Unknown'}")
+                cups = [u for u in zi.get('conditional_uses', []) if u.get('use_number') == 1519]
+                if cups:
+                    print(f"   Group Transient Lodging (1519): CUP required")
+                print(f"   Code: {zi.get('code_url', 'N/A')}")
+                print()
+            last_zone = zone
         
         print(f"Parcel: {p.get('TaxParcel', '?')}")
-        print(f"  Zone: {p.get('Zoning', '?')} | Acres: {p.get('TaxAcres', 0):.2f} | Septic: {septic}/4")
+        print(f"  Zone: {zone} | Acres: {p.get('TaxAcres', 0):.2f} | Septic: {septic}/4")
         print(f"  Owner: {owner}")
         print(f"  Address: {addr}{', ' + city if city else ''}")
         print(f"  Planning Area: {p.get('PlnArea', '?')}")
@@ -151,17 +187,53 @@ def main():
     parser.add_argument('--radius', type=float, default=25000, help='Search radius in feet (default: 25000)')
     parser.add_argument('--check-zone', nargs=2, type=float, metavar=('LAT', 'LON'),
                         help='Check zone at a specific lat/lng point')
-    parser.add_argument('--list-zones', action='store_true', help='List all zone types')
+    parser.add_argument('--list-zones', action='store_true', help='List all zone types with glamping eligibility')
+    parser.add_argument('--zone-info', metavar='ZONE_CODE', help='Show detailed code info for a zone (e.g. RA-5)')
+    parser.add_argument('--county', default='wasatch', help='County to query (default: wasatch)')
     parser.add_argument('--output', choices=['text', 'json', 'csv'], default='text')
     
     args = parser.parse_args()
     
     if args.list_zones:
-        print("Wasatch County Zone Types:")
-        for z in list_all_zones():
-            print(f"  {z}")
+        print(f"\n{args.county.title()} County Zone Types:\n")
+        api_zones = list_all_zones()
+        db_zones = ZONES_DB.get('counties', {}).get(args.county, {}).get('zones', {})
+        for z in api_zones:
+            zi = db_zones.get(z)
+            if zi:
+                eligible = '✅ Glamping eligible (CUP)' if zi.get('glamping_eligible') else '❌ Not eligible' if zi.get('glamping_eligible') is False else '❓ Unknown'
+                print(f"  {z:12} {zi['full_name']}")
+                print(f"             {eligible}")
+            else:
+                print(f"  {z:12} (no code data — add to zones_db.json)")
         return
     
+    if args.zone_info:
+        zi = get_zone_info(args.county, args.zone_info)
+        if not zi:
+            print(f"No info for zone '{args.zone_info}' in county '{args.county}'")
+            print("Add it to zones_db.json")
+            return
+        print(f"\n{'='*60}")
+        print(f"{args.zone_info}: {zi['full_name']}")
+        print(f"{'='*60}")
+        print(f"Chapter: {zi.get('chapter', 'N/A')}")
+        print(f"Code URL: {zi.get('code_url', 'N/A')}")
+        print(f"Min lot: {zi.get('min_lot_acres', 'N/A')} acres")
+        print(f"Glamping eligible: {'✅ YES' if zi.get('glamping_eligible') else '❌ NO' if zi.get('glamping_eligible') is False else '❓ Unknown'}")
+        print(f"\nCharacter: {zi.get('character', 'N/A')}")
+        print(f"\nSTR Notes: {zi.get('statewide_str_notes', 'N/A')}")
+        print(f"\nPermitted Uses:")
+        for u in zi.get('permitted_uses', []):
+            print(f"  • {u}")
+        print(f"\nConditional Uses:")
+        for u in zi.get('conditional_uses', []):
+            num = f"({u['use_number']}) " if 'use_number' in u else ''
+            note = f" — {u['notes']}" if 'notes' in u else ''
+            print(f"  • {num}{u['description']}{note}")
+        print(f"\nPlanning Areas: {', '.join(zi.get('planning_areas', []))}")
+        return
+
     if args.check_zone:
         lat, lon = args.check_zone
         zone = get_zone_at_point(lat, lon)
@@ -196,7 +268,7 @@ def main():
             for p in parcels:
                 print(','.join(str(p.get(f, '')) for f in fields))
     else:
-        print_parcels(parcels, exceeded)
+        print_parcels(parcels, exceeded, county=args.county)
         
         # Summary by planning area
         areas = {}

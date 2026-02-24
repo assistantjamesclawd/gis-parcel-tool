@@ -1,0 +1,100 @@
+Querying zones: ['RA-5']
+Acreage: 15.0 – 30.0 acres
+[
+  {
+    "TaxParcel": "00-0010-4286",
+    "TaxAcres": 29.6,
+    "Name1": "FITZGERALD BENJAMIN A TR",
+    "Name2": "FITZGERALD SYNDI R TR",
+    "PropertyAddress": "1540 S LITTLE VALLEY RD",
+    "PropertyCity": "WALLSBURG",
+    "Zoning": "RA-5",
+    "PlnArea": "Wallsburg Planning Area",
+    "SepticSuitability": "2",
+    "MailAddress": "1540 LITTLE VALLEY RD "
+  },
+  {
+    "TaxParcel": "00-0008-1823",
+    "TaxAcres": 29.44,
+    "Name1": "BISEL DAVID DELOY TR & MM LOUI",
+    "Name2": "C/O BILLIE SURE BISEL MCNEIL",
+    "PropertyAddress": "",
+    "PropertyCity": "",
+    "Zoning": "RA-5",
+    "PlnArea": "East Hills Planning Area",
+    "SepticSuitability": "1",
+    "MailAddress": "1300 E LOWER RIVER RD "
+  },
+  {
+    "TaxParcel": "00-0021-9213",
+    "TaxAcres": 29.0,
+    "Name1": "BUTTERFIELD 5 ENTERPRISES LLC",
+    "Name2": "",
+    "PropertyAddress": "",
+    "PropertyCity": "",
+    "Zoning": "RA-5",
+    "PlnArea": "Southern Planning Area",
+    "SepticSuitability": "2",
+    "MailAddress": "6257 W 13100 S "
+  },
+  {
+    "TaxParcel": "00-0013-3780",
+    "TaxAcres": 28.12,
+    "Name1": "CASSIAR COMPANY LLC",
+    "Name2": "% PARKER & COMPANY CPAS",
+    "PropertyAddress": "",
+    "PropertyCity": "",
+    "Zoning": "RA-5",
+    "PlnArea": "Wallsburg Planning Area",
+    "SepticSuitability": "4",
+    "MailAddress": "PO BOX 4007 "
+  },
+  {
+    "TaxParcel": "00-0010-0664",
+    "TaxAcres": 28.0,
+    "Name1": "PROBST ROBYN ANNETTE TR",
+    "Name2": "PROBST J REDGIE TR",
+    "PropertyAddress": "",
+    "PropertyCity": "",
+    "Zoning": "RA-5",
+    "PlnArea": "Wallsburg Planning Area",
+    "SepticSuitability": "3",
+    "MailAddress": "1980 W MAIN CANYON RD "
+  },
+  {
+    "TaxParcel": "00-0016-8042",
+    "TaxAcres": 27.42,
+    "Name1": "BAILEY CINDY LEE TR",
+    "Name2": "BAILEY K KIRK TR",
+    "PropertyAddress": "1600 E 2100 S",
+    "PropertyCity": "WALLSBURG",
+    "Zoning": "RA-5",
+    "PlnArea": "Wallsburg Planning Area",
+    "SepticSuitability": "4",
+    "MailAddress": "1881 W 900 N "
+  },
+  {
+    "TaxParcel": "00-0010-3056",
+    "TaxAcres": 26.78,
+    "Name1": "MUIR NELDA F TR",
+    "Name2": "MUIR GEORGE",
+    "PropertyAddress": "",
+    "PropertyCity": "",
+    "Zoning": "RA-5",
+    "PlnArea": "Wallsburg Planning Area",
+    "SepticSuitability": "3",
+    "MailAddress": "655 STARKS LN "
+  },
+  {
+    "TaxParcel": "00-0008-1625",
+    "TaxAcres": 26.48,
+    "Name1": "BISEL DAVID DELOY TR & M LOUIS",
+    "Name2": "",
+    "PropertyAddress": "",
+    "PropertyCity": "",
+    "Zoning": "RA-5",
+    "PlnArea": "East Hills Planning Area",
+    "SepticSuitability": "1",
+    "MailAddress": "C/O BILLIE SUE BISEL MCNEIL 1300 E LOWER RIVER RD"
+  },
+  {

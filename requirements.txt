@@ -1,0 +1,8 @@
+# No external dependencies required — uses Python 3 standard library only
+# urllib, json, argparse, time, sys are all built-in
+
+# Optional: for future extensions
+# requests>=2.31.0     # drop-in replacement for urllib if preferred
+# pandas>=2.0.0        # for CSV/dataframe output
+# shapely>=2.0.0       # for geometry operations
+# pyproj>=3.6.0        # for coordinate projection (replaces ArcGIS geometry service)

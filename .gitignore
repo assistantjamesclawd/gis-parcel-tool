@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.pyc
+.env
+*.csv
+*.json
+!sample_output.json
+.DS_Store
+venv/
+.venv/
